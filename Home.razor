@@ -1,0 +1,182 @@
+﻿@page "/"
+@rendermode InteractiveServer    
+@inject GeminiService AI
+@using System.Text.Json
+
+<PageTitle>The SoulCoder Terminal</PageTitle>
+
+<div class="terminal-container">
+    <div class="scanline"></div>
+
+    <div class="header">
+        <span class="prompt">root@soulcoder:~$</span> ./init_portfolio.sh
+        <br />
+        <span class="accent">>> SYSTEM ONLINE. WELCOME TO THE SOULCODER TERMINAL.</span>
+        <br />
+        <span class="dim">Target: Microsoft MVP 2027 | Mission: Win Google AI Challenge</span>
+        <br /><br />
+    </div>
+
+    <div class="output-log">
+        @foreach (var msg in ChatHistory)
+        {
+            <div class="message @msg.Role">
+                <span class="prompt">@(msg.Role == "user" ? "guest@world:~$" : "soulcoder@ai:~$")</span>
+                @msg.Text
+            </div>
+        }
+
+        @if (IsThinking)
+        {
+            <div class="message system">
+                <span class="prompt">system:~$</span> processing_logic_cores...
+            </div>
+        }
+    </div>
+
+    <div class="input-area">
+        <span class="prompt">guest@world:~$</span>
+        <input @bind="UserQuestion" @bind:event="oninput" @onkeydown="HandleEnter"
+               placeholder="Ask me about .NET, Travel Tech, or my MVP plans..." autofocus />
+    </div>
+</div>
+
+<style>
+    /* CINEMATIC HACKER THEME */
+    body, html {
+        margin: 0;
+        padding: 0;
+        background-color: #050505;
+        height: 100%;
+        overflow: hidden;
+    }
+
+    .terminal-container {
+        background-color: #050505;
+        color: #00ff41; /* Classic Green */
+        font-family: 'Consolas', 'Courier New', monospace;
+        padding: 40px; /* More breathing room */
+        height: 100vh;
+        font-size: 1.5rem; /* Bigger text for Video */
+        display: flex;
+        flex-direction: column;
+        text-shadow: 0 0 10px rgba(0, 255, 65, 0.6); /* Stronger Glow */
+    }
+
+    .output-log {
+        flex-grow: 1;
+        overflow-y: auto;
+        margin-bottom: 30px;
+        padding-right: 10px;
+    }
+
+        /* Hide scrollbar but keep functionality */
+        .output-log::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .output-log::-webkit-scrollbar-thumb {
+            background: #003300;
+            border-radius: 4px;
+        }
+
+    .message {
+        margin-bottom: 20px;
+        line-height: 1.6;
+    }
+
+        .message.user {
+            color: #ffffff;
+            text-shadow: 0 0 5px white;
+        }
+
+        .message.ai {
+            color: #00ff41;
+        }
+
+    .prompt {
+        color: #d300c4;
+        margin-right: 15px;
+        font-weight: bold;
+    }
+    /* Neon Pink */
+
+    input {
+        background: transparent;
+        border: none;
+        color: #fff;
+        font-family: 'Consolas', 'Courier New', monospace;
+        font-size: 1.5rem;
+        width: 90%;
+        outline: none;
+        caret-color: #00ff41;
+        text-shadow: 0 0 5px white;
+    }
+
+    /* SCANLINE ANIMATION */
+    .scanline {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 5px;
+        background: rgba(0, 255, 65, 0.3);
+        opacity: 0.6;
+        animation: scan 4s linear infinite;
+        pointer-events: none;
+        z-index: 999;
+    }
+
+    @@keyframes scan {
+        0% {
+            top: -10%;
+        }
+
+        100% {
+            top: 110%;
+        }
+    }
+</style>
+
+@code {
+    private string UserQuestion = "";
+    private bool IsThinking = false;
+    private List<Message> ChatHistory = new();
+
+    // YOUR BRAIN DATA (Hardcoded here for safety)
+    private const string ResumeData = @"
+        NAME: The SoulCoder (Ex-Math Teacher, Future .NET MVP)
+        LOCATION: Gandhinagar, Gujarat.
+        SKILLS: C# 13, .NET 9, Blazor, Angular, Travel Tech (NDC/GDS), MySQL 8.4.
+        HISTORY:
+        - 2012-2021: Mathematics & Electronics Teacher (9 Years).
+        - 2021-Present: Senior Software Developer at Softworld Infotech.
+        PROJECTS:
+        - Backoffice API: Migrating legacy travel systems to .NET 9.
+        - YouTube (@the.soulcoder): Teaching AI Agents & C#.
+        - Bazmarto & Girnari Gurus: Former startup concepts.
+        GOAL: Win Google AI Challenge ($1,000) and become Microsoft MVP by July 9, 2027.
+    ";
+
+    private async Task HandleEnter(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(UserQuestion))
+        {
+            var q = UserQuestion;
+            UserQuestion = ""; // Clear input
+            IsThinking = true;
+
+            ChatHistory.Add(new Message { Role = "user", Text = q });
+            StateHasChanged(); // Update UI
+
+            // CALL THE BRAIN
+            var answer = await AI.GetAnswerFromSoulCoderAsync(q, ResumeData);
+
+            IsThinking = false;
+            ChatHistory.Add(new Message { Role = "ai", Text = answer });
+            StateHasChanged();
+        }
+    }
+
+    class Message { public string Role { get; set; } public string Text { get; set; } }
+}
